@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metrekare — Konut ve arsa fiyat tahmini</title>
+<style>
+  :root { --zemin:#f6f5f1; --kart:#fff; --yazi:#15201c; --soluk:#67716c; --cizgi:#dfddd5; --vurgu:#1d5c46; --hata:#a4342a; }
+  * { box-sizing:border-box; margin:0; }
+  body { font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--zemin); color:var(--yazi); padding:56px 20px; }
+  main { max-width:620px; margin:0 auto; }
+  h1 { font:600 34px/1.15 Georgia,"Times New Roman",serif; }
+  .alt { color:var(--soluk); margin:8px 0 28px; }
+  .kart { background:var(--kart); border:1px solid var(--cizgi); border-radius:12px; padding:24px; margin-bottom:16px; }
+  label { display:block; font-size:13px; font-weight:600; margin:18px 0 6px; }
+  label:first-child { margin-top:0; }
+  input,select,button { font:inherit; color:inherit; }
+  input,select { width:100%; height:46px; padding:0 14px; border:1px solid var(--cizgi); border-radius:8px; background:#fff; }
+  :focus-visible { outline:2px solid var(--vurgu); outline-offset:1px; }
+  .arama { position:relative; }
+  #oneriler { list-style:none; padding:4px; position:absolute; z-index:2; left:0; right:0; top:50px; background:#fff;
+    border:1px solid var(--cizgi); border-radius:8px; box-shadow:0 12px 28px #15201c1f; }
+  #oneriler li { padding:9px 10px; border-radius:6px; cursor:pointer; }
+  #oneriler li[aria-selected="true"],#oneriler li:hover { background:#edf3ef; }
+  #oneriler small { display:block; color:var(--soluk); }
+  .iki { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:18px; }
+  .tur { display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--cizgi); border-radius:8px; padding:3px; }
+  .tur button { border:0; background:none; border-radius:6px; padding:8px; cursor:pointer; }
+  .tur button[aria-pressed="true"] { background:var(--yazi); color:#fff; }
+  #hesapla { width:100%; height:48px; margin-top:22px; border:0; border-radius:8px; background:var(--vurgu); color:#fff; font-weight:600; cursor:pointer; }
+  #hesapla:disabled { opacity:.45; cursor:default; }
+  #durum { color:var(--soluk); font-size:14px; margin-top:10px; }
+  #durum.hata { color:var(--hata); }
+  .etiket { font-size:13px; color:var(--soluk); }
+  .fiyat { font:600 40px/1.2 Georgia,serif; margin:2px 0; overflow-wrap:anywhere; }
+  .satir { border-top:1px solid var(--cizgi); margin-top:16px; padding-top:16px; }
+  footer { font-size:12px; color:var(--soluk); margin-top:24px; }
+  footer a { color:inherit; }
+  [hidden] { display:none !important; }
+  @media (max-width:480px) { body { padding:28px 14px; } .iki { grid-template-columns:1fr; gap:0; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Metrekare</h1>
+  <p class="alt">Bir yer seç, alanı gir, yaklaşık konut veya arsa değerini gör.</p>
+
+  <form id="form" class="kart" novalidate>
+    <label for="sorgu">Konum</label>
+    <div class="arama">
+      <input id="sorgu" role="combobox" aria-expanded="false" aria-controls="oneriler" aria-autocomplete="list"
+             autocomplete="off" maxlength="80" placeholder="Şehir, ilçe veya mahalle yaz">
+      <ul id="oneriler" role="listbox" hidden></ul>
+    </div>
+    <label>Taşınmaz</label>
+    <div class="tur">
+      <button type="button" data-tur="konut" aria-pressed="true">Konut</button>
+      <button type="button" data-tur="arsa" aria-pressed="false">Arsa</button>
+    </div>
+    <div class="iki">
+      <div><label for="m2">Alan (m²)</label><input id="m2" inputmode="numeric" maxlength="6" value="100"></div>
+      <div><label for="para">Para birimi</label><select id="para"></select></div>
+    </div>
+    <button id="hesapla">Fiyatı tahmin et</button>
+    <p id="durum" role="status"></p>
+  </form>
+
+  <section id="sonuc" class="kart" hidden aria-live="polite">
+    <p class="etiket" id="baslik"></p>
+    <p class="fiyat" id="fiyat"></p>
+    <p class="etiket" id="birim"></p>
+    <div class="satir" id="veriKutu"><p class="etiket">TCMB il ortalaması, 2026 3. çeyrek</p><p id="veri"></p></div>
+    <div class="satir" id="notKutu"><p class="etiket">Yapay zeka notu</p><p id="not"></p></div>
+  </section>
+
+  <footer>Eğitim amaçlı tahmindir, ekspertiz değildir. Yer arama: Photon, © OpenStreetMap katkıcıları.
+    Kur: <a href="https://www.exchangerate-api.com">Rates By Exchange Rate API</a></footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const SINIR = { konut:[10,2000], arsa:[50,100000] };
+const PARA = { TR:"TRY", US:"USD", GB:"GBP", DE:"EUR", FR:"EUR", IT:"EUR", ES:"EUR", NL:"EUR", GR:"EUR", AT:"EUR", BE:"EUR",
+  PT:"EUR", JP:"JPY", CN:"CNY", IN:"INR", RU:"RUB", CH:"CHF", CA:"CAD", AU:"AUD", BR:"BRL", AE:"AED", SA:"SAR", AZ:"AZN", KR:"KRW" };
+const ulkeAdi = new Intl.DisplayNames(["tr"], { type:"region" });
+let tur = "konut", secim = null, sonuc = null, kurlar = { TRY:1 }, liste = [], aktif = -1, zaman, aramaNo = 0, tahminNo = 0;
+
+function paraDoldur() {
+  const p = $("para").value || "TRY";
+  $("para").replaceChildren(...Object.keys(kurlar).map(k => new Option(k, k)));
+  $("para").value = kurlar[p] ? p : "TRY";
+}
+function paraSec() { const p = secim && PARA[secim.kod]; if (p && kurlar[p]) $("para").value = p; }
+paraDoldur();
+fetch("https://open.er-api.com/v6/latest/TRY").then(r => r.json())
+  .then(d => { if (d.rates) { kurlar = d.rates; paraDoldur(); paraSec(); ciz(); } }).catch(() => {});
+
+function durum(m, hata) { $("durum").textContent = m; $("durum").className = hata ? "hata" : ""; }
+function sifirla() { tahminNo++; sonuc = null; $("hesapla").disabled = false; ciz(); durum(""); }
+
+function alanHatasi() {
+  const t = $("m2").value.trim(), [alt, ust] = SINIR[tur];
+  if (!/^\d+$/.test(t)) return "Alanı yalnızca rakamla yaz (örnek: 120).";
+  if (+t < alt || +t > ust) return `${tur === "konut" ? "Konut" : "Arsa"} alanı ${alt.toLocaleString("tr-TR")} ile ${ust.toLocaleString("tr-TR")} m² arasında olmalı.`;
+  return "";
+}
+
+function kapat() { $("oneriler").hidden = true; $("sorgu").setAttribute("aria-expanded", "false"); aktif = -1; }
+function sec(i) {
+  const p = liste[i]; if (!p) return;
+  const kod = (p.countrycode || "").toUpperCase();
+  secim = { kod, yer: p.tam, iller: [p.state, p.county, p.city, ["city","state"].includes(p.type) ? p.name : ""].filter(Boolean) };
+  $("sorgu").value = p.tam; kapat(); sifirla(); paraSec();
+}
+function listeCiz() {
+  $("oneriler").replaceChildren(...liste.map((p, i) => {
+    const li = document.createElement("li"), ad = document.createElement("span"), alt = document.createElement("small");
+    li.setAttribute("role", "option"); li.setAttribute("aria-selected", i === aktif);
+    ad.textContent = p.name; alt.textContent = p.ust;
+    li.append(ad, alt); li.onmousedown = e => { e.preventDefault(); sec(i); };
+    return li;
+  }));
+  $("oneriler").hidden = !liste.length; $("sorgu").setAttribute("aria-expanded", !!liste.length);
+}
+$("sorgu").oninput = () => {
+  secim = null; sifirla(); clearTimeout(zaman); liste = []; kapat();
+  const q = $("sorgu").value.trim(), no = ++aramaNo;
+  if (q.length < 2) return;
+  zaman = setTimeout(async () => {
+    try {
+      const r = await fetch("https://photon.komoot.io/api/?limit=6&lang=en&layer=city&layer=district&layer=locality&layer=county&layer=state&q=" + encodeURIComponent(q));
+      if (!r.ok) throw new Error();
+      const d = await r.json();
+      if (no !== aramaNo) return;
+      liste = d.features.map(f => {
+        const p = f.properties, kod = (p.countrycode || "").toUpperCase();
+        const ulke = /^[A-Z]{2}$/.test(kod) ? ulkeAdi.of(kod) : p.country;
+        const ust = [...new Set([p.district, p.city, p.county, p.state, ulke].filter(x => x && x !== p.name))].join(", ");
+        return { ...p, ust, tam: [p.name, ust].filter(Boolean).join(", ") };
+      });
+      aktif = -1; listeCiz();
+      if (!liste.length) durum("Bu adla bir yer bulunamadı.", true);
+    } catch { if (no === aramaNo) durum("Yer arama servisine ulaşılamadı.", true); }
+  }, 350);
+};
+$("sorgu").onkeydown = e => {
+  if (!liste.length || $("oneriler").hidden) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault(); aktif = (aktif + (e.key === "ArrowDown" ? 1 : liste.length - (aktif < 0 ? 0 : 1))) % liste.length; listeCiz();
+  } else if (e.key === "Enter") { e.preventDefault(); sec(Math.max(aktif, 0)); }
+  else if (e.key === "Escape") kapat();
+};
+$("sorgu").onblur = kapat;
+
+document.querySelectorAll("[data-tur]").forEach(b => b.onclick = () => {
+  tur = b.dataset.tur;
+  document.querySelectorAll("[data-tur]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  $("m2").value = tur === "konut" ? 100 : 500; sifirla();
+});
+$("m2").oninput = () => { sifirla(); const h = alanHatasi(); if (h && $("m2").value) durum(h, true); };
+$("para").onchange = ciz;
+
+function yaz(tl) {
+  const p = $("para").value;
+  return new Intl.NumberFormat("tr-TR", { style:"currency", currency:p, maximumFractionDigits:0 }).format(tl * kurlar[p]);
+}
+function ciz() {
+  const s = sonuc, ana = s && (s.ai_m2 || s.veri_m2);
+  $("sonuc").hidden = !ana;
+  if (!ana) return;
+  $("baslik").textContent = !s.ai_m2 ? "İl ortalamasına göre değer" :
+    s.veri_m2 ? "Yapay zeka tahmini (il verisine dayalı)" : "Yapay zeka kaba tahmini (bu yer için kaynaklı veri yok)";
+  $("fiyat").textContent = yaz(ana * s.m2);
+  $("birim").textContent = `${yaz(ana)} / m² × ${s.m2.toLocaleString("tr-TR")} m²`;
+  $("veriKutu").hidden = !s.veri_m2;
+  if (s.veri_m2) $("veri").textContent = `${yaz(s.veri_m2)} / m², toplam ${yaz(s.veri_m2 * s.m2)}`;
+  $("notKutu").hidden = !s.not; $("not").textContent = s.not;
+}
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  if (!secim) return durum("Önce yer yaz ve listeden birini seç.", true);
+  const hata = alanHatasi(); if (hata) return durum(hata, true);
+  sifirla(); const no = tahminNo, m2 = +$("m2").value;
+  $("hesapla").disabled = true; durum("Tahmin hazırlanıyor…");
+  try {
+    const r = await fetch("/api/tahmin", { method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ yer:secim.yer, ulke:secim.kod, iller:secim.iller, tur, m2 }) });
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    if (no !== tahminNo) return;
+    sonuc = { ...d, m2 }; ciz();
+    durum(d.ai_m2 ? "" : d.veri_m2 ? "Yapay zekaya şu an ulaşılamadı, il verisi gösteriliyor." : "Şu an tahmin yapılamadı, biraz sonra tekrar dene.", !d.ai_m2 && !d.veri_m2);
+  } catch { if (no === tahminNo) durum("Sunucuya ulaşılamadı, tekrar dene.", true); }
+  if (no === tahminNo) $("hesapla").disabled = false;
+};
+</script>
+</body>
+</html>
