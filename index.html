@@ -6,10 +6,10 @@
 <title>Emlak Fiyat Hesaplama</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap">
 <style>
-  :root { --zemin:#fbf1d6; --panel:#fffaec; --alan:#ffffff; --yazi:#020838; --soluk:#4a5478; --cizgi:#e4d8b6;
-    --vurgu:#223971; --vurguYazi:#fdf0d0; --hata:#9d2b22; }
-  :root[data-tema="koyu"] { --zemin:#020838; --panel:#0e1b43; --alan:#08123a; --yazi:#fdf0d0; --soluk:#b9bccf; --cizgi:#223971;
-    --vurgu:#fdf0d0; --vurguYazi:#020838; --hata:#ffa39a; }
+  :root { --zemin:#ded6c1; --panel:#eae2cb; --alan:#f4efe0; --yazi:#1f150c; --soluk:#54472f; --cizgi:#b7af9d;
+    --vurgu:#b7af9d; --vurguYazi:#1f150c; --hata:#8c2318; }
+  :root[data-tema="koyu"] { --zemin:#000000; --panel:#1f150c; --alan:#000000; --yazi:#e1dcc9; --soluk:#b3ac98; --cizgi:#412d15;
+    --vurgu:#e1dcc9; --vurguYazi:#000000; --hata:#ff9f8f; }
   * { box-sizing:border-box; margin:0; }
   body { font:17px/1.5 "Source Serif 4",Georgia,serif; background:var(--zemin); color:var(--yazi); min-height:100vh;
     display:flex; flex-direction:column; transition:background .35s,color .35s; }
@@ -31,7 +31,7 @@
   form > label:first-child { margin-top:0; }
   input { width:100%; height:48px; padding:0 14px; background:var(--alan); border:1px solid var(--cizgi); border-radius:8px; }
   input::placeholder { color:var(--soluk); }
-  :focus-visible { outline:2px solid var(--vurgu); outline-offset:2px; }
+  :focus-visible { outline:2px solid var(--yazi); outline-offset:2px; }
   .arama { position:relative; }
   #oneriler { list-style:none; padding:4px; position:absolute; z-index:3; left:0; right:0; top:54px; background:var(--alan);
     border:1px solid var(--cizgi); border-radius:10px; box-shadow:0 14px 34px #0005; }
@@ -52,6 +52,12 @@
   .buyuk { font-size:clamp(28px,3.4vw,40px); font-weight:700; line-height:1.2; overflow-wrap:anywhere; font-variant-numeric:lining-nums; }
   .ai { border-top:1px solid var(--cizgi); padding-top:18px; margin-top:8px; }
   .ai .deger { font-size:24px; font-weight:600; margin:4px 0; }
+  .alanSatiri { display:flex; gap:8px; }
+  select { font:inherit; color:inherit; height:48px; padding:0 8px; background:var(--alan); border:1px solid var(--cizgi); border-radius:8px; }
+  .aralik { display:flex; flex-wrap:wrap; gap:8px 28px; margin-bottom:20px; }
+  .aralik strong { display:block; font-size:20px; }
+  .ilan { display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:8px; }
+  .ilan a { color:inherit; }
   .bekle { height:14px; border-radius:7px; background:var(--cizgi); margin-top:12px; animation:nabiz 1.1s infinite alternate; }
   @keyframes nabiz { to { opacity:.35; } }
   footer { border-top:1px solid var(--cizgi); text-align:center; }
@@ -80,7 +86,11 @@
       <button type="button" data-tur="arsa" aria-pressed="false" data-m="arsa"></button>
     </div>
     <label for="m2" data-m="alan"></label>
-    <input id="m2" inputmode="numeric" maxlength="6" value="100">
+    <div class="alanSatiri">
+      <input id="m2" inputmode="decimal" maxlength="14" value="100">
+      <select id="birim" aria-label="Birim" hidden><option value="1">m²</option><option value="1000">dönüm</option><option value="1000000">km²</option></select>
+    </div>
+    <p class="soluk kucuk" id="cevrim"></p>
     <button id="hesapla" data-m="hesapla"></button>
     <p id="durum" role="status"></p>
   </form>
@@ -89,15 +99,17 @@
     <div id="bos"><h2 data-m="bosBaslik"></h2><p class="soluk" data-m="bosMetin"></p></div>
     <div id="sonuc" hidden>
       <h2 id="yerAdi"></h2><p class="soluk kucuk" id="ozet"></p>
-      <div class="rakamlar">
-        <div class="rakam" id="satisKutu"><p class="soluk" id="satisAd"></p><p class="buyuk" id="satis"></p><p class="soluk kucuk" id="satisBirim"></p></div>
-        <div class="rakam" id="kiraKutu"><p class="soluk" data-m="kira"></p><p class="buyuk" id="kira"></p><p class="soluk kucuk" id="kiraBirim"></p></div>
+      <div id="bekle"><div class="bekle"></div><div class="bekle" style="width:70%"></div></div>
+      <div id="icerik" hidden>
+        <div class="rakamlar">
+          <div class="rakam"><p class="soluk" id="satisAd"></p><p class="buyuk" id="satis"></p><p class="soluk kucuk" id="satisBirim"></p></div>
+          <div class="rakam" id="kiraKutu"><p class="soluk" data-m="kira"></p><p class="buyuk" id="kira"></p><p class="soluk kucuk" id="kiraBirim"></p></div>
+        </div>
+        <div class="aralik" id="aralik"><p><span class="soluk" data-m="enDusuk"></span><strong id="enDusuk"></strong></p><p><span class="soluk" data-m="enYuksek"></span><strong id="enYuksek"></strong></p></div>
       </div>
-      <div class="ai" id="aiKutu">
-        <h2 data-m="aiBaslik"></h2>
-        <div id="aiBekle"><div class="bekle"></div><div class="bekle" style="width:70%"></div></div>
-        <div id="aiIcerik" hidden><p class="deger" id="aiDeger"></p><p id="aiNot"></p></div>
-      </div>
+      <p class="soluk" id="ilOrtalama"></p>
+      <div class="ai" id="aiKutu" hidden><h2 data-m="aiBaslik"></h2><p id="aiNot"></p></div>
+      <div class="ai"><h2 data-m="ilanlar"></h2><p class="ilan" id="ilan"></p></div>
       <p class="soluk kucuk" id="kaynak" style="margin-top:22px"></p>
     </div>
   </section>
@@ -113,20 +125,20 @@ const METIN = {
   tr: { baslik:"Emlak Fiyat Hesaplama", altbaslik:"Konum ve alana göre satış, kira ve arsa değeri tahmini", konum:"Konum",
     ara:"Şehir, ilçe veya mahalle yaz", tip:"Emlak tipi", konut:"Konut", arsa:"Arsa", alan:"Alan (m²)", hesapla:"Fiyatı hesapla",
     bosBaslik:"Sonuç burada görünecek", bosMetin:"Soldan bir konum seç, alanı gir ve hesapla.", satis:"Tahmini satış fiyatı",
-    arsaDeger:"Tahmini arsa değeri", kira:"Tahmini aylık kira", aiBaslik:"Yapay zeka değerlendirmesi", aiSemt:"Bu konum için tahmin",
+    arsaDeger:"Tahmini arsa değeri", kira:"Tahmini aylık kira", aiBaslik:"Yapay zeka notu", 
     aiYok:"Yapay zeka şu an yanıt veremedi.", ilOrt:"il ortalaması", sec:"Önce konum yazıp listeden seç.",
-    rakam:"Alanı yalnızca rakamla yaz.", aralik:"Alan {0} ile {1} m² arasında olmalı.", yerYok:"Bu adla bir yer bulunamadı.",
+    rakam:"Alanı yalnızca rakamla yaz.", aralikHata:"Alan {0} ile {1} m² arasında olmalı.", enDusuk:"En düşük", enYuksek:"En yüksek", ilRef:"İl ortalaması", ilanlar:"Bölgedeki ilanlar", yerYok:"Bu adla bir yer bulunamadı.",
     aramaHata:"Yer arama servisine ulaşılamadı.", egitim:"Eğitim amaçlıdır.", ders:"Bulut Bilişim Dersi Projesi",
-    koyu:"Koyu tema", acik:"Açık tema", kaynak:"Kaynak", yz:"yapay zeka tahmini", konumVeri:"Konum verisi © OpenStreetMap" },
+    koyu:"Koyu tema", acik:"Açık tema", kaynak:"Kaynak", yz:"bu konum için yapay zeka tahmini", konumVeri:"Konum verisi © OpenStreetMap" },
   en: { baslik:"Property Price Calculator", altbaslik:"Sale, rent and land value estimates by location and area", konum:"Location",
     ara:"Type a city, district or neighbourhood", tip:"Property type", konut:"Home", arsa:"Land", alan:"Area (m²)", hesapla:"Calculate price",
     bosBaslik:"Your result appears here", bosMetin:"Pick a location on the left, enter the area and calculate.", satis:"Estimated sale price",
-    arsaDeger:"Estimated land value", kira:"Estimated monthly rent", aiBaslik:"AI assessment", aiSemt:"Estimate for this location",
+    arsaDeger:"Estimated land value", kira:"Estimated monthly rent", aiBaslik:"AI note", 
     aiYok:"The AI could not respond right now.", ilOrt:"province average", sec:"Type a location and pick it from the list first.",
-    rakam:"Enter the area using digits only.", aralik:"Area must be between {0} and {1} m².", yerYok:"No place found with that name.",
+    rakam:"Enter the area using digits only.", aralikHata:"Area must be between {0} and {1} m².", enDusuk:"Lowest", enYuksek:"Highest", ilRef:"Province average", ilanlar:"Listings in the area", yerYok:"No place found with that name.",
     aramaHata:"Could not reach the place search service.", egitim:"For educational purposes.", ders:"Cloud Computing Course Project",
-    koyu:"Dark theme", acik:"Light theme", kaynak:"Source", yz:"AI estimate", konumVeri:"Location data © OpenStreetMap" } };
-const SINIR = { konut:[10,2000], arsa:[50,100000] };
+    koyu:"Dark theme", acik:"Light theme", kaynak:"Source", yz:"AI estimate for this location", konumVeri:"Location data © OpenStreetMap" } };
+const SINIR = { konut:[0,10000], arsa:[0,100000000] };
 const PARA = { TR:"TRY", US:"USD", GB:"GBP", DE:"EUR", FR:"EUR", IT:"EUR", ES:"EUR", NL:"EUR", GR:"EUR", AT:"EUR", BE:"EUR", PT:"EUR",
   IE:"EUR", FI:"EUR", JP:"JPY", CN:"CNY", IN:"INR", RU:"RUB", CH:"CHF", CA:"CAD", AU:"AUD", NZ:"NZD", BR:"BRL", MX:"MXN", AR:"ARS",
   AE:"AED", SA:"SAR", QA:"QAR", AZ:"AZN", GE:"GEL", KZ:"KZT", KR:"KRW", ID:"IDR", TH:"THB", MY:"MYR", SG:"SGD", SE:"SEK", NO:"NOK",
@@ -158,34 +170,52 @@ function ciz() {
   if (!s) return;
   const konut = s.tur === "konut", satir = s.satir;
   const ilBirim = satir && satir[konut ? 0 : 2];
-  // Türkiye: veri anında. Diğer yerler: yapay zeka yanıtı beklenir.
-  const birim = ilBirim || (ai && ai.m2_fiyat), kiraBirim = konut ? (ilBirim ? satir[1] : ai && ai.m2_kira) : 0;
-  const para = ilBirim ? "TRY" : (ai && ai.para) || s.para;
+  const yerelTahmin = ai && ai.m2_fiyat;
+  // Konuma özel tahmin gelmezse il ortalaması gösterilir.
+  const birim = yerelTahmin || (ai !== null && ilBirim);
+  const kiraBirim = konut ? (yerelTahmin ? ai.m2_kira : ilBirim ? satir[1] : 0) : 0;
+  const para = yerelTahmin ? ai.para : ilBirim ? "TRY" : s.para;
   $("yerAdi").textContent = s.yer;
   $("ozet").textContent = `${m(s.tur)}, ${s.m2.toLocaleString(yerel())} m²`;
-  $("satisKutu").hidden = !birim; $("kiraKutu").hidden = !(birim && kiraBirim);
+  $("bekle").hidden = ai !== null; $("icerik").hidden = !birim;
   if (birim) {
     $("satisAd").textContent = konut ? m("satis") : m("arsaDeger");
     $("satis").textContent = yaz(birim * s.m2, para);
-    $("satisBirim").textContent = `${yaz(birim, para)} / m², ${ilBirim ? m("ilOrt") : m("yz")}`;
+    $("satisBirim").textContent = `${yaz(birim, para)} / m²` + (konut ? "" : `, ${yaz(birim * 1000, para)} / dönüm`)
+      + `, ${yerelTahmin ? m("yz") : m("ilOrt")}`;
+    $("kiraKutu").hidden = !kiraBirim;
+    if (kiraBirim) { $("kira").textContent = yaz(kiraBirim * s.m2, para); $("kiraBirim").textContent = `${yaz(kiraBirim, para)} / m²`; }
   }
-  if (birim && kiraBirim) {
-    $("kira").textContent = yaz(kiraBirim * s.m2, para);
-    $("kiraBirim").textContent = `${yaz(kiraBirim, para)} / m²`;
-  }
-  $("aiBekle").hidden = ai !== null; $("aiIcerik").hidden = ai === null;
-  if (ai) {
-    $("aiDeger").hidden = !(ilBirim && ai.m2_fiyat);
-    if (ilBirim && ai.m2_fiyat) $("aiDeger").textContent = `${m("aiSemt")}: ${yaz(ai.m2_fiyat * s.m2, ai.para)}`;
-    $("aiNot").textContent = ai.not || m("aiYok");
-  }
-  $("kaynak").textContent = `${ilBirim ? `${m("kaynak")}: ${konut ? "TCMB, 2026 Q3" : "Endeksa, 11/2026"}. ` : ""}${m("konumVeri")}`;
+  $("aralik").hidden = !yerelTahmin;
+  if (yerelTahmin) { $("enDusuk").textContent = yaz(ai.m2_min * s.m2, para); $("enYuksek").textContent = yaz(ai.m2_max * s.m2, para); }
+  $("ilOrtalama").textContent = ilBirim ? `${m("ilRef")}: ${yaz(ilBirim, "TRY")} / m² (${konut ? "TCMB, 2026 Q3" : "Endeksa, 11/2026"})`
+    : ai !== null && !yerelTahmin ? m("aiYok") : "";
+  $("aiKutu").hidden = !(ai && ai.not); if (ai && ai.not) $("aiNot").textContent = ai.not;
+  const ara = `${konut ? "satılık daire" : "satılık arsa"} ${s.yer.split(",").slice(0, 3).join(" ")}`;
+  $("ilan").replaceChildren(...["Sahibinden", "Hepsiemlak", "Emlakjet"].map(ad => {
+    const a = document.createElement("a");
+    a.href = `https://www.google.com/search?q=${encodeURIComponent(`site:${ad.toLowerCase()}.com ${ara}`)}`;
+    a.target = "_blank"; a.rel = "noopener"; a.textContent = `${ad} ↗`;
+    return a;
+  }));
+  $("kaynak").textContent = m("konumVeri");
 }
 
+function alanDegeri() {
+  let t = $("m2").value.trim();
+  const binlik = dil === "tr" ? /^\d{1,3}(\.\d{3})+(,\d+)?$/ : /^\d{1,3}(,\d{3})+(\.\d+)?$/;
+  if (binlik.test(t)) t = t.replaceAll(dil === "tr" ? "." : ",", "");
+  t = t.replace(",", ".");
+  return /^\d+(\.\d+)?$/.test(t) ? Math.round(+t * +$("birim").value * 100) / 100 : NaN;
+}
+function cevrim() {
+  const v = alanDegeri();
+  $("cevrim").textContent = +$("birim").value > 1 && !isNaN(v) ? `= ${v.toLocaleString(yerel())} m²` : "";
+}
 function alanHatasi() {
-  const t = $("m2").value.trim(), [alt, ust] = SINIR[tur];
-  if (!/^\d+$/.test(t)) return m("rakam");
-  if (+t < alt || +t > ust) return m("aralik").replace("{0}", alt.toLocaleString(yerel())).replace("{1}", ust.toLocaleString(yerel()));
+  const v = alanDegeri(), [alt, ust] = SINIR[tur];
+  if (isNaN(v)) return m("rakam");
+  if (v < alt || v > ust) return m("aralikHata").replace("{0}", alt.toLocaleString(yerel())).replace("{1}", ust.toLocaleString(yerel()));
   return "";
 }
 function temizle() { no++; sorguVerisi = null; ai = null; $("durum").textContent = ""; ciz(); }
@@ -208,7 +238,7 @@ $("form").onsubmit = async e => {
   if (!secim) { $("durum").textContent = m("sec"); return; }
   const hata = alanHatasi(); if (hata) { $("durum").textContent = hata; return; }
   temizle();
-  const benim = no, m2 = +$("m2").value, veri = await veriSozu;
+  const benim = no, m2 = alanDegeri(), veri = await veriSozu;
   if (benim !== no) return;
   const il = secim.kod === "TR" ? secim.adaylar.map(sade).find(a => veri[a]) || "" : "";
   sorguVerisi = { yer:secim.yer, il, satir:veri[il], tur, m2, para:PARA[secim.kod] || "USD" };
@@ -266,9 +296,18 @@ $("sorgu").onblur = kapat;
 document.querySelectorAll("[data-tur]").forEach(b => b.onclick = () => {
   tur = b.dataset.tur;
   document.querySelectorAll("[data-tur]").forEach(x => x.setAttribute("aria-pressed", x === b));
-  $("m2").value = tur === "konut" ? 100 : 500; temizle();
+  $("birim").value = "1"; $("birim").hidden = tur === "konut";
+  $("m2").value = tur === "konut" ? 100 : 500; temizle(); cevrim();
 });
-$("m2").oninput = temizle;
+$("m2").oninput = () => { temizle(); cevrim(); };
+let oncekiBirim = 1;
+$("birim").onfocus = () => oncekiBirim = +$("birim").value;
+$("birim").onchange = () => {
+  const yeni = +$("birim").value; $("birim").value = oncekiBirim;
+  const v = alanDegeri(); $("birim").value = yeni; oncekiBirim = yeni;
+  if (!isNaN(v)) $("m2").value = (v / yeni).toLocaleString(yerel(), { useGrouping:false, maximumFractionDigits:8 });
+  temizle(); cevrim();
+};
 $("dil").onclick = () => { dil = dil === "tr" ? "en" : "tr"; sakla("dil", dil); $("durum").textContent = ""; arayuz(); ciz(); if (sorguVerisi) yapayZeka(); };
 $("tema").onclick = () => { tema = tema === "koyu" ? "acik" : "koyu"; sakla("tema", tema); arayuz(); };
 arayuz();
