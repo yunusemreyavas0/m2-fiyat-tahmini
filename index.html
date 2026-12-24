@@ -56,8 +56,6 @@
   select { font:inherit; color:inherit; height:48px; padding:0 8px; background:var(--alan); border:1px solid var(--cizgi); border-radius:8px; }
   .aralik { display:flex; flex-wrap:wrap; gap:8px 28px; margin-bottom:20px; }
   .aralik strong { display:block; font-size:20px; }
-  .ilan { display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:8px; }
-  .ilan a { color:inherit; }
   .bekle { height:14px; border-radius:7px; background:var(--cizgi); margin-top:12px; animation:nabiz 1.1s infinite alternate; }
   @keyframes nabiz { to { opacity:.35; } }
   footer { border-top:1px solid var(--cizgi); text-align:center; }
@@ -109,7 +107,6 @@
       </div>
       <p class="soluk" id="ilOrtalama"></p>
       <div class="ai" id="aiKutu" hidden><h2 data-m="aiBaslik"></h2><p id="aiNot"></p></div>
-      <div class="ai"><h2 data-m="ilanlar"></h2><p class="ilan" id="ilan"></p></div>
       <p class="soluk kucuk" id="kaynak" style="margin-top:22px"></p>
     </div>
   </section>
@@ -127,7 +124,7 @@ const METIN = {
     bosBaslik:"Sonuç burada görünecek", bosMetin:"Soldan bir konum seç, alanı gir ve hesapla.", satis:"Tahmini satış fiyatı",
     arsaDeger:"Tahmini arsa değeri", kira:"Tahmini aylık kira", aiBaslik:"Yapay zeka notu", 
     aiYok:"Yapay zeka şu an yanıt veremedi.", ilOrt:"il ortalaması", sec:"Önce konum yazıp listeden seç.",
-    rakam:"Alanı yalnızca rakamla yaz.", aralikHata:"Alan {0} ile {1} m² arasında olmalı.", enDusuk:"En düşük", enYuksek:"En yüksek", ilRef:"İl ortalaması", ilanlar:"Bölgedeki ilanlar", yerYok:"Bu adla bir yer bulunamadı.",
+    rakam:"Alanı yalnızca rakamla yaz.", aralikHata:"Alan {0} ile {1} m² arasında olmalı.", enDusuk:"En düşük", enYuksek:"En yüksek", ilRef:"İl ortalaması", yerYok:"Bu adla bir yer bulunamadı.",
     aramaHata:"Yer arama servisine ulaşılamadı.", egitim:"Eğitim amaçlıdır.", ders:"Bulut Bilişim Dersi Projesi",
     koyu:"Koyu tema", acik:"Açık tema", kaynak:"Kaynak", yz:"bu konum için yapay zeka tahmini", konumVeri:"Konum verisi © OpenStreetMap" },
   en: { baslik:"Property Price Calculator", altbaslik:"Sale, rent and land value estimates by location and area", konum:"Location",
@@ -135,7 +132,7 @@ const METIN = {
     bosBaslik:"Your result appears here", bosMetin:"Pick a location on the left, enter the area and calculate.", satis:"Estimated sale price",
     arsaDeger:"Estimated land value", kira:"Estimated monthly rent", aiBaslik:"AI note", 
     aiYok:"The AI could not respond right now.", ilOrt:"province average", sec:"Type a location and pick it from the list first.",
-    rakam:"Enter the area using digits only.", aralikHata:"Area must be between {0} and {1} m².", enDusuk:"Lowest", enYuksek:"Highest", ilRef:"Province average", ilanlar:"Listings in the area", yerYok:"No place found with that name.",
+    rakam:"Enter the area using digits only.", aralikHata:"Area must be between {0} and {1} m².", enDusuk:"Lowest", enYuksek:"Highest", ilRef:"Province average", yerYok:"No place found with that name.",
     aramaHata:"Could not reach the place search service.", egitim:"For educational purposes.", ders:"Cloud Computing Course Project",
     koyu:"Dark theme", acik:"Light theme", kaynak:"Source", yz:"AI estimate for this location", konumVeri:"Location data © OpenStreetMap" } };
 const SINIR = { konut:[0,10000], arsa:[0,100000000] };
@@ -191,13 +188,6 @@ function ciz() {
   $("ilOrtalama").textContent = ilBirim ? `${m("ilRef")}: ${yaz(ilBirim, "TRY")} / m² (${konut ? "TCMB, 2026 Q3" : "Endeksa, 11/2026"})`
     : ai !== null && !yerelTahmin ? m("aiYok") : "";
   $("aiKutu").hidden = !(ai && ai.not); if (ai && ai.not) $("aiNot").textContent = ai.not;
-  const ara = `${konut ? "satılık daire" : "satılık arsa"} ${s.yer.split(",").slice(0, 3).join(" ")}`;
-  $("ilan").replaceChildren(...["Sahibinden", "Hepsiemlak", "Emlakjet"].map(ad => {
-    const a = document.createElement("a");
-    a.href = `https://www.google.com/search?q=${encodeURIComponent(`site:${ad.toLowerCase()}.com ${ara}`)}`;
-    a.target = "_blank"; a.rel = "noopener"; a.textContent = `${ad} ↗`;
-    return a;
-  }));
   $("kaynak").textContent = m("konumVeri");
 }
 
